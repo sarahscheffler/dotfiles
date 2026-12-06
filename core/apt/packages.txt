@@ -7,6 +7,9 @@ vim
 neovim
 tmux
 curl
+# Needed by core/gsettings (dconf command, and Python GNOME bindings for pull)
+dconf-cli
+python3-gi
 ca-certificates
 gpg
 wl-clipboard
