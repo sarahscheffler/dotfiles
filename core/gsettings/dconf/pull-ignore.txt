@@ -1,0 +1,26 @@
+# Settings pull_gsettings.sh never offers to add to the files, one per line,
+# as section/key (the section is the [header] in the .ini files).  For things
+# GNOME or apps record as state rather than preferences.  Add a line here when
+# pull_gsettings.sh keeps showing a "new" setting you don't want.
+
+# Which apps have sent notifications (a list GNOME keeps, not a preference).
+org/gnome/desktop/notifications/application-children
+# Nautilus and tiling-assistant bookkeeping.
+org/gnome/nautilus/preferences/migrated-gtk-settings
+org/gnome/nautilus/preferences/search-filter-time-type
+org/gnome/shell/extensions/tiling-assistant/last-version-installed
+org/gnome/shell/extensions/tiling-assistant/overridden-settings
+# GNOME Shell bookkeeping: app grid layout, Alt+F2 history, power mode,
+# welcome tour, and extensions turned off by hand (enabled-extensions in
+# extensions.ini is what counts).
+org/gnome/shell/app-picker-layout
+org/gnome/shell/command-history
+org/gnome/shell/last-selected-power-profile
+org/gnome/shell/welcome-dialog-last-shown-version
+org/gnome/shell/disabled-extensions
+
+# Items in a list that pull never adds to the files: section/key, a space,
+# then the item.  For something wanted on one computer only.  Push never
+# removes list items, so it stays on wherever it already is.
+# Citrix on-screen keyboard: comes with Citrix Workspace, on work computers only.
+org/gnome/shell/enabled-extensions hdxosk@citrix.com

@@ -115,5 +115,9 @@
         "key": "ctrl+shift+l",
         "command": "latex-workshop.build",
         "when": "editorLangID == latex"
+    },
+    {
+        "key": "ctrl+alt+d",
+        "command": "workbench.action.toggleLightDarkThemes"
     }
 ]
