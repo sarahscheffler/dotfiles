@@ -41,6 +41,14 @@ if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
     debian_chroot=$(cat /etc/debian_chroot)
 fi
 
+######## Editor settings ########
+# Preferred editor: nvim, else vim, else leave the system default alone.
+if command -v nvim >/dev/null 2>&1; then
+	export EDITOR=nvim VISUAL=nvim
+elif command -v vim >/dev/null 2>&1; then
+	export EDITOR=vim VISUAL=vim
+fi
+
 ######## Color settings ########
 # Detect terminal color support
 # color_prompt=256 if 256-color, color_prompt=yes if basic color, unset if none
@@ -85,6 +93,25 @@ alias ls="ls -CF --color"
 #   sleep 10; alert
 alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
 
+######## Claude Setup and Local Transcription ########
+# claude and cmuclaude commands are defined in ~/dotfiles/optional/claude/claude-launcher.bash 
+# Accounts can be added with `run ~/dotfiles/optional/claude/add_claude_account.sh`.
+# Loaded only if Claude Code is installed and optional/claude is enabled
+# (setup_claude.sh made the ~/.claude_launcher.bash symlink).
+if type -P claude >/dev/null && [[ -f $HOME/.claude_launcher.bash ]]; then
+	source $HOME/.claude_launcher.bash
+	alias personalclaude='claude'
+	# Warn if the launcher didn't define the expected commands.
+	for _cl_cmd in claude cmuclaude; do
+		declare -F $_cl_cmd >/dev/null || echo "Warning: $_cl_cmd is not defined; check ~/.claude_launcher.bash" >&2
+	done
+	unset _cl_cmd
+fi
+
+# Faster Whisper model and no word alignment for short questions
+export WHISPER_ARGS="--model large-v3-turbo --no_align"
+
+########### OTHER ALIASES ###############
 # If there are additional aliases in ~/.bash_aliases, source them
 # See /usr/share/doc/bash-doc/examples in the bash-doc package.
 
@@ -125,7 +152,7 @@ _venv_ps1() {
 RESET='\[$(tput sgr0)\]'
 # 1 is bold
 # 38;5 means next input sets foreground color
-# \e is escape character, ake \033
+# \e is escape character, aka \033
 export PS1="\n[ \[\e[1;38;5;$(_color_whoami)m\]\u${RESET}\[\e[1m\]@\[\e[38;5;$(_color_hostname)m\]\h${RESET}\[\e[1m\]:\[\e[38;5;$(_color_pwd)m\]\w${RESET}\$( _venv_ps1 ) ]\n\\$ "
 
 # If this is an xterm set the title to user@host:dir
