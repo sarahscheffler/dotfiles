@@ -1,0 +1,7 @@
+# Claude Code accounts, one per line, separated by spaces:
+#   name     folder under optional/claude/ with CLAUDE-<name>.md and skills/
+#   command  shell command that starts it (a function in claude-launcher.bash)
+#   config   its config folder (CLAUDE_CONFIG_DIR; ~/.claude is the default)
+# Add accounts with add_claude_account.sh rather than by hand.
+personal  claude     ~/.claude
+cmu       cmuclaude  ~/.cmuclaude
