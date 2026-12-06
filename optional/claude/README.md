@@ -43,7 +43,7 @@ Line counts skip blank lines and one-line `<!-- comments -->`.
 
 ## Adding an account
 
-Run `add_claude_account.sh`.  It asks for a short name, a command, a config folder, a home base and any extra environment variables.  It shows exactly what it will change and asks before doing it.  Then it creates `<name>/` (with `CLAUDE-<name>.md`, `linked-as-CLAUDE.md` and `skills/`), adds a line to `accounts` and adds a function to the end of `claude-launcher.bash`.  It prints the remaining steps: log in, run `setup_claude.sh`, add the command to the check in `core/bash/bashrc`, add the account to the table below, and commit.
+Run `add_claude_account.sh`.  It asks for a short name, a command, a config folder, a home base and any extra environment variables.  It shows exactly what it will change and asks before doing it.  Then it creates `<name>/` (with `CLAUDE-<name>.md`, `linked-as-CLAUDE.md` and `skills/`), adds a line to `accounts` and adds a function to the end of `claude-launcher.bash`.  It prints the remaining steps: log in, run `setup_claude.sh`, add the command to the check in `core/bash/bashrc`, and add the account to the table below.
 
 ## The launcher
 

@@ -6,7 +6,7 @@
 #      and skills/
 #   2. adds the account to optional/claude/accounts (used by setup_claude.sh)
 #   3. adds a <command>() function to claude-launcher.bash
-# and prints the remaining manual steps (log in, run setup_claude.sh, commit).
+# and prints the remaining manual steps (log in, run setup_claude.sh).
 set -e
 CL=$HOME/dotfiles/optional/claude
 LAUNCHER=$CL/claude-launcher.bash
@@ -148,5 +148,5 @@ Done.  Remaining steps:
      and $name-only skills in $CL/$name/skills/<skill-name>/.
   5. Add $cmd to the "for _cl_cmd in claude cmuclaude" check in
      ~/dotfiles/core/bash/bashrc, so you get a warning if it ever goes missing.
-  6. Add $cmd to the table in $CL/README.md, then commit.
+  6. Add $cmd to the table in $CL/README.md.
 EOF
