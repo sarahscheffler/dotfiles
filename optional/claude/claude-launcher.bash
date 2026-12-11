@@ -13,7 +13,7 @@
 #     marker: [.git], [CLAUDE.md] or [.claude].
 #   - If a folder above this one is a project root or the Claude home, ask
 #     whether to start there instead (the nearest one wins).
-#   - Otherwise, show a menu: A) Claude home, B) here, C) pick a folder.
+#   - Otherwise, show a menu: 1) Claude home, 2) here, 3) pick a folder, 4/q) cancel.
 #
 # No prompts when claude is started by a program or by Claude itself (stdin or
 # stdout not a terminal, or CLAUDECODE set), or for commands that don't depend
@@ -194,7 +194,7 @@ _cl_ask_root() {
 	done
 }
 
-# Ask for a folder (option C).  Sets _CL_PICK, or fails to go back to the menu.
+# Ask for a folder (option 3).  Sets _CL_PICK, or fails to go back to the menu.
 _cl_ask_path() {
 	local cwd="$1"; shift
 	local -a subs=("$@")
@@ -226,7 +226,7 @@ _cl_ask_path() {
 	done
 }
 
-# The A/B/C/Q menu.  Sets _CL_PICK.
+# The 1/2/3/4 menu.  Sets _CL_PICK.
 _cl_menu() {
 	local name="$1" base="$2" cwd="$3" ok="$4" why="$5"
 	local -a subs=()
@@ -264,41 +264,98 @@ _cl_menu() {
 			fi
 		fi
 		printf '\n'
-		printf '  %sA%s  Open in %s  %s(default)%s\n' "$_CL_OK$_CL_B" "$_CL_R" "$(_cl_p "$base")" "$_CL_OK" "$_CL_R"
+		printf '  %s1%s  Open in %s  %s(default)%s\n' "$_CL_OK$_CL_B" "$_CL_R" "$(_cl_p "$base")" "$_CL_OK" "$_CL_R"
 		if [[ -n "$ok" ]]; then
-			printf '  %sB%s  Open here, in %s\n' "$_CL_B" "$_CL_R" "$(_cl_p "$cwd")"
+			printf '  %s2%s  Open here, in %s\n' "$_CL_B" "$_CL_R" "$(_cl_p "$cwd")"
 		else
-			printf '  %s%sB  Open here%s  %snot allowed: %s%s\n' "$_CL_D" "$_CL_S" "$_CL_R" "$_CL_D" "$why" "$_CL_R"
+			printf '  %s%s2  Open here%s  %snot allowed: %s%s\n' "$_CL_D" "$_CL_S" "$_CL_R" "$_CL_D" "$why" "$_CL_R"
 		fi
 		if (( ${#subs[@]} > 0 )); then
-			printf '  %sC%s  Pick a folder: type a path or a number above\n' "$_CL_B" "$_CL_R"
+			printf '  %s3%s  Pick a folder: type a path or a number above\n' "$_CL_B" "$_CL_R"
 		else
-			printf '  %sC%s  Pick a folder: type a path\n' "$_CL_B" "$_CL_R"
+			printf '  %s3%s  Pick a folder: type a path\n' "$_CL_B" "$_CL_R"
 		fi
-		printf '  %sQ%s  Cancel\n\n' "$_CL_B" "$_CL_R"
+		printf '  %s4/q%s  Cancel\n\n' "$_CL_B" "$_CL_R"
 	} >&2
 
 	while :; do
-		printf '  Choice %s[A]%s: ' "$_CL_OK" "$_CL_R" >&2
+		printf '  Choice %s[1]%s: ' "$_CL_OK" "$_CL_R" >&2
 		while :; do
 			_cl_key
 			case "$_CL_KEYIN" in
-				''|a|A) printf 'A\n' >&2; _CL_PICK=$base; return 0 ;;
-				b|B)
-					printf 'B\n' >&2
+				''|1) printf '1\n' >&2; _CL_PICK=$base; return 0 ;;
+				2)
+					printf '2\n' >&2
 					if [[ -n "$ok" ]]; then
 						_CL_PICK=$cwd; return 0
 					fi
 					printf "  Can't open here: %s.\n" "$why" >&2
 					break ;;
-				c|C)
-					printf 'C\n' >&2
+				3)
+					printf '3\n' >&2
 					_cl_ask_path "$cwd" "${subs[@]}" && return 0
 					break ;;
-				q|Q) printf 'Q\n' >&2; _cl_cancel ;;
+				4|q|Q) printf '4\n' >&2; _cl_cancel ;;
 			esac
 		done
 	done
+}
+
+######## Sandbox read access ########
+
+# Let sandboxed commands read the start folder.  User settings deny reading
+# ~/, so each start folder gets an absolute allowRead entry in its own
+# .claude/settings.local.json (the rest of that file is kept).  The file is
+# also kept out of git through .git/info/exclude.  Failures only warn:
+# without the entry the sandbox can't read the folder, which fails safe.
+_cl_sandbox_allow() {
+	local dir file tmp exclude
+	if ! command -v jq >/dev/null; then
+		printf 'claude: jq not found; sandbox read access not set for %s\n' "$1" >&2
+		return 1
+	fi
+	dir=$(cd -P -- "$1" 2>/dev/null && pwd -P) || return 1
+	file="$dir/.claude/settings.local.json"
+	if [[ ! -s "$file" ]]; then
+		mkdir -p -- "$dir/.claude" && printf '{}\n' > "$file" || {
+			printf "claude: can't create %s\n" "$file" >&2
+			return 1
+		}
+	fi
+	if ! jq -e --arg d "$dir" '(.sandbox.filesystem.allowRead // []) | index($d) != null' "$file" >/dev/null 2>&1; then
+		tmp=$(mktemp "$file.XXXXXX") || return 1
+		if jq --tab --arg d "$dir" \
+			'.sandbox.filesystem.allowRead = ((.sandbox.filesystem.allowRead // []) + [$d])' \
+			"$file" > "$tmp" 2>/dev/null; then
+			mv -- "$tmp" "$file"
+		else
+			rm -f -- "$tmp"
+			printf "claude: can't update %s (not valid JSON?)\n" "$file" >&2
+			return 1
+		fi
+	fi
+	if git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 &&
+		! git -C "$dir" check-ignore -q -- "$file"; then
+		exclude=$(git -C "$dir" rev-parse --path-format=absolute --git-path info/exclude) &&
+			mkdir -p -- "${exclude%/*}" &&
+			printf '**/.claude/settings.local.json\n' >> "$exclude"
+	fi
+	return 0
+}
+
+# Add sandbox read access to existing folders: claude-sandbox-allow [DIR ...]
+# (the current folder if none given).
+claude-sandbox-allow() {
+	local d rc=0
+	(( $# > 0 )) || set -- "$PWD"
+	for d in "$@"; do
+		if _cl_sandbox_allow "$d"; then
+			printf 'Sandbox read access set for %s\n' "$(cd -P -- "$d" && pwd -P)"
+		else
+			rc=1
+		fi
+	done
+	return $rc
 }
 
 ######## Launching ########
@@ -308,6 +365,7 @@ _cl_menu() {
 _cl_exec() {
 	local name="$1" dir="$2"; shift 2
 	cd -- "$dir" || exit 1
+	_cl_sandbox_allow "$dir"
 	if [[ -t 2 ]]; then
 		printf '%s→%s %s%s%s in %s\n' "$_CL_D" "$_CL_R" "$_CL_B" "$name" "$_CL_R" "$(_cl_p "$dir")" >&2
 	fi
@@ -339,7 +397,10 @@ _cl_main() {
 
 	# Started by a program or by Claude itself: no prompts.
 	if [[ -n "${CLAUDECODE:-}" ]] || ! [[ -t 0 && -t 1 ]]; then
-		[[ -n "$ok" ]] && exec claude "$@"
+		if [[ -n "$ok" ]]; then
+			_cl_sandbox_allow "$cwd"
+			exec claude "$@"
+		fi
 		printf "%s: can't start in %s (%s); starting in %s instead.\n" \
 			"$name" "$(_cl_tilde "$cwd")" "$why" "$(_cl_tilde "$base")" >&2
 		mkdir -p -- "$base"
