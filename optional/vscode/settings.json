@@ -74,7 +74,7 @@
     "diffEditor.renderSideBySide": true,
     "diffEditor.wordWrap": "on",
     "chat.editor.wordWrap": "on",
-    "workbench.colorTheme": "Aura Dark",
+    "workbench.colorTheme": "Monokai Light Theme",
     "claudeCode.hideOnboarding": true,
     //"workbench.editor.enablePreview": false
 }
