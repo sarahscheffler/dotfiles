@@ -13,6 +13,7 @@ python3-gi
 ca-certificates
 gpg
 wl-clipboard
+xclip
 
 # Build / general utilities
 build-essential
